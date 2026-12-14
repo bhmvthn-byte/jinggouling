@@ -1,0 +1,31 @@
+name: Supabase 保活
+
+on:
+  schedule:
+    - cron: '0 2 * * *'    # 北京时间 10:00 每天保活一次
+    - cron: '0 14 * * *'   # 北京时间 22:00 每天再保活一次
+  workflow_dispatch:
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 查询数据库保持活跃
+        shell: bash
+        run: |
+          python3 <<'PY'
+          import json, urllib.request, datetime
+          url = "https://uxcanqumxlqkdlvjzfbu.supabase.co/rest/v1/sessions_state?select=id&limit=1"
+          req = urllib.request.Request(url, headers={
+              "apikey": "sb_publishable_LLurF13FExuLF_uv2lU1hA_B0tjVXz7",
+              "Authorization": "Bearer sb_publishable_LLurF13FExuLF_uv2lU1hA_B0tjVXz7"
+          })
+          tz = datetime.timezone(datetime.timedelta(hours=8))
+          now = datetime.datetime.now(tz).strftime("%Y-%m-%d %H:%M:%S")
+          try:
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  print("keepalive OK:", r.status, "time(Beijing):", now)
+          except Exception as e:
+              print("keepalive failed:", e)
+              raise
+          PY
