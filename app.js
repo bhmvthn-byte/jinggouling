@@ -213,7 +213,7 @@
     return '晚上' + (h - 12) + '点';
   }
   function windowLabel(w) {
-    // w 格式: '00:00–08:00'
+    // w 格式: '00:00–07:00'
     var p = w.split('–');
     if (p.length === 2) {
       return hourLabel(p[0].trim().split(':')[0]) + ' – ' + hourLabel(p[1].trim().split(':')[0]);
@@ -227,9 +227,9 @@
       var win = document.getElementById('mtgWindow');
       if (s.maintenance) {
         support.maintenance = true;
-        var wl = windowLabel(s.maintenanceWindow || '00:00–08:00');
+        var wl = windowLabel(s.maintenanceWindow || '00:00–07:00');
         if (win) win.textContent = '维护时间 ' + wl;
-        if (msg) msg.textContent = '系统正在进行每日例行维护（' + wl + '），期间 AI 客服暂停服务。您仍可留言，客服将于上午7点恢复人工客服、上午8点恢复 AI 客服后优先回复您。';
+        if (msg) msg.textContent = '系统正在进行每日例行维护（' + wl + '），期间 AI 客服暂停服务。您仍可留言，客服将于上午7点恢复人工客服和 AI 客服后优先回复您。';
         if (banner && !mtgDismissed) banner.hidden = false;
       } else {
         support.maintenance = false;
@@ -361,7 +361,7 @@
     // 转人工
     function transferToAgent() {
       if (support.mode === 'human' || support.mode === 'leave') return;
-      // 维护模式（0:00–8:00）：显示留言表单
+      // 维护模式（0:00–7:00）：显示留言表单
       if (support.maintenance) {
         support.mode = 'leave';
         title.textContent = '净垢灵 人工客服';
@@ -372,9 +372,9 @@
         form.style.display = 'none';
         var leaveBox = document.getElementById('supportLeave');
         var leaveTip = document.getElementById('leaveTip');
-        leaveTip.textContent = '系统正在维护中（0:00–8:00），请留下您的姓名、手机号和问题，客服上班后将优先回复您。';
+        leaveTip.textContent = '系统正在维护中（0:00–7:00），请留下您的姓名、手机号和问题，客服上班后将优先回复您。';
         leaveBox.hidden = false;
-        appendMsg('sys', '系统正在维护中（0:00–8:00）。请留下您的姓名、手机号和问题，客服上班后（7:00）将优先与您联系。');
+        appendMsg('sys', '系统正在维护中（0:00–7:00）。请留下您的姓名、手机号和问题，客服上班后（7:00）将优先与您联系。');
         return;
       }
       // 非服务时间：显示留言表单
@@ -464,7 +464,7 @@
       // AI 模式：维护期间直接提示留言
       if (support.maintenance) {
         appendMsg('user', text);
-        appendMsg('bot', '系统正在维护中（0:00–8:00），AI 客服暂停服务。请点击「转人工客服」留下您的姓名、手机号和问题，客服上班后（7:00）将优先与您联系。');
+        appendMsg('bot', '系统正在维护中（0:00–7:00），AI 客服暂停服务。请点击「转人工客服」留下您的姓名、手机号和问题，客服上班后（7:00）将优先与您联系。');
         send.disabled = false;
         input.focus();
         return;
