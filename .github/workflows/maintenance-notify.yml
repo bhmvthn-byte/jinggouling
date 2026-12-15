@@ -2,21 +2,22 @@ name: 维护时间通知
 
 on:
   schedule:
-    - cron: '0 16 * * *'   # 北京时间 0:00 每日例行维护开始
-    - cron: '0 0 * * *'    # 北京时间 8:00 每日例行维护结束
-    - cron: '0 3 1 * *'    # 北京时间 11:00 每月1号临时维护开始
-    - cron: '0 4 1 * *'    # 北京时间 12:00 每月1号临时维护结束
+    - cron: '*/15 * * * *'   # 每 15 分钟检测一次维护状态变化
   workflow_dispatch:
 
 jobs:
   notify:
     runs-on: ubuntu-latest
     steps:
-      - name: 发送维护开始/结束通知
+      - name: 检测维护状态变化并通知
         shell: bash
         run: |
           python3 <<'PY'
           import json, urllib.request, datetime
+
+          SUPABASE_URL = "https://uxcanqumxlqkdlvjzfbu.supabase.co"
+          SUPABASE_KEY = "sb_publishable_LLurF13FExuLF_uv2lU1hA_B0tjVXz7"
+          WEBHOOK = "https://open.feishu.cn/open-apis/bot/v2/hook/65ef483c-2822-402b-8d89-ba3a8f1990a9"
 
           tz = datetime.timezone(datetime.timedelta(hours=8))
           now = datetime.datetime.now(tz)
@@ -24,26 +25,57 @@ jobs:
           d = now.day
           t = now.strftime("%Y-%m-%d %H:%M:%S")
 
-          if h == 0:
-              text = "🛠【网站监控】例行维护开始\n时间：%s（北京时间）\n每日 0:00–8:00 例行维护，AI 客服暂停服务。" % t
-          elif h == 8:
-              text = "✅【网站监控】例行维护结束\n时间：%s（北京时间）\n网站恢复正常服务。" % t
-          elif d == 1 and h == 11:
-              text = "🛠【网站监控】临时维护开始\n时间：%s（北京时间）\n本月临时维护 11:00–12:00。" % t
-          elif d == 1 and h == 12:
-              text = "✅【网站监控】临时维护结束\n时间：%s（北京时间）\n网站恢复正常服务。" % t
+          # 当前是否维护中（0:00–7:00 每日例行；每月1号 11:00–12:00 临时）
+          if (0 <= h < 7) or (d == 1 and 11 <= h < 12):
+              cur = True
           else:
-              text = None
+              cur = False
+
+          def supabase(method, path, body=None):
+              url = SUPABASE_URL + path
+              headers = {"apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY}
+              data = None
+              if body is not None:
+                  data = json.dumps(body).encode("utf-8")
+                  headers["Content-Type"] = "application/json"
+                  headers["Prefer"] = "resolution=merge-duplicates"
+              req = urllib.request.Request(url, data=data, method=method, headers=headers)
+              with urllib.request.urlopen(req, timeout=25) as r:
+                  return r.status, r.read().decode()
+
+          # 读取上次维护状态
+          prev = None
+          try:
+              st, txt = supabase("GET", "/rest/v1/maint_state?select=state&id=eq.1")
+              rows = json.loads(txt)
+              prev = rows[0]["state"] if rows else None
+          except Exception as e:
+              print("read prev failed:", e)
+
+          # 写当前状态
+          def save_state(v):
+              try:
+                  supabase("POST", "/rest/v1/maint_state",
+                           {"id": 1, "state": v, "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat()})
+              except Exception as e:
+                  print("save state failed:", e)
+
+          text = None
+          if prev is None:
+              save_state(cur)
+              print("init state =", cur)
+          elif prev != cur:
+              if cur:
+                  text = "🛠【网站监控】维护开始\n时间：%s（北京时间）\n每日 0:00–7:00 例行维护，AI 客服暂停服务。" % t
+              else:
+                  text = "✅【网站监控】维护结束\n时间：%s（北京时间）\n网站恢复正常服务。" % t
+              save_state(cur)
 
           if text:
-              webhook = "https://open.feishu.cn/open-apis/bot/v2/hook/65ef483c-2822-402b-8d89-ba3a8f1990a9"
               payload = json.dumps({"msg_type": "text", "content": {"text": text}}).encode("utf-8")
-              req = urllib.request.Request(webhook, data=payload, headers={"Content-Type": "application/json"})
-              try:
-                  with urllib.request.urlopen(req, timeout=30) as r:
-                      print("notify sent:", r.read().decode())
-              except Exception as e:
-                  print("notify failed:", e)
+              req = urllib.request.Request(WEBHOOK, data=payload, headers={"Content-Type": "application/json"})
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  print("notify sent:", r.read().decode())
           else:
-              print("no maintenance event at this time")
+              print("no change (cur=%s prev=%s)" % (cur, prev))
           PY
