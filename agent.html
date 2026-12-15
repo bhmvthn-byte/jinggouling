@@ -353,7 +353,7 @@
       <div class="monitor__item"><span class="monitor__label">会话数</span><span class="monitor__value" id="mSessions">0</span></div>
       <div class="monitor__item"><span class="monitor__label">在线连接</span><span class="monitor__value" id="mOnline">0</span></div>
       <div class="monitor__item"><span class="monitor__label">留言待回</span><span class="monitor__value" id="mLeaves">0</span></div>
-      <div class="monitor__item"><span class="monitor__label">维护窗口</span><span class="monitor__value" id="mWindow">0:00–8:00</span></div>
+      <div class="monitor__item"><span class="monitor__label">维护窗口</span><span class="monitor__value" id="mWindow">0:00–7:00</span></div>
       <div class="monitor__item"><span class="monitor__label">服务器时间</span><span class="monitor__value" id="mTime">—</span></div>
     </div>
     <div class="work__layout">
@@ -461,7 +461,7 @@
           var lv = document.getElementById('mLeaves');
           lv.textContent = leaves;
           lv.className = 'monitor__value' + (leaves > 0 ? ' monitor__value--warn' : '');
-          document.getElementById('mWindow').textContent = s.maintenanceWindow || '0:00–8:00';
+          document.getElementById('mWindow').textContent = s.maintenanceWindow || '0:00–7:00';
         }).catch(function () {
           var st = document.getElementById('mStatus');
           st.innerHTML = '<span class="monitor__dot monitor__dot--danger"></span>连接失败';
