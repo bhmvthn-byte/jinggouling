@@ -9,7 +9,7 @@
  *   - /api/events    SSE   -> 改为前端轮询（setInterval 定时 getSessions）
  *
  * 维护模式判断（原 server.py is_maintenance）移到前端本地计算：
- *   - 每日例行维护：0:00–8:00
+ *   - 每日例行维护：0:00–7:00
  *   - 临时维护：每月 1 号 11:00–12:00
  * ===================================================================== */
 (function () {
@@ -37,7 +37,7 @@
     now = now || beijingNow();
     var h = now.getHours();
     var d = now.getDate();
-    if (h >= 0 && h < 8) return true;                 // 每日例行维护
+    if (h >= 0 && h < 7) return true;                 // 每日例行维护
     if (d === 1 && h >= 11 && h < 12) return true;    // 临时维护（每月1号）
     return false;
   }
@@ -46,7 +46,7 @@
     now = now || beijingNow();
     var h = now.getHours();
     var d = now.getDate();
-    if (h >= 0 && h < 8) return 'daily';
+    if (h >= 0 && h < 7) return 'daily';
     if (d === 1 && h >= 11 && h < 12) return 'monthly';
     return 'daily';
   }
@@ -98,7 +98,7 @@
       return {
         maintenance: maint,
         maintenanceType: maintenanceType(now),
-        maintenanceWindow: '00:00–08:00',
+        maintenanceWindow: '00:00–07:00',
         serviceHours: '7:00–24:00',
         uptime: '云端在线',
         sessionCount: values.length,
